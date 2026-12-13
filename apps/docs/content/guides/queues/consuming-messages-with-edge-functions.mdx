@@ -1,0 +1,116 @@
+---
+title: Consume queue messages
+subtitle: 'Learn how to consume Supabase Queue messages server-side with a Supabase Edge Function'
+description: 'Read Supabase Queue messages in an Edge Function, process each one, and delete it when done, so failed messages stay on the queue and run again next time.'
+---
+
+Process queue messages in a Supabase Edge Function that deletes each message when it finishes, so failed messages stay on the queue. For more details on the API, see the [Queues API reference](/docs/guides/queues/api).
+
+## Overview
+
+Supabase Queues is a pull-based message queue, so your function reads messages when it runs. Each time the Edge Function below runs, it:
+
+1. Reads 5 messages off the queue.
+2. Calls `processMessage` on each message.
+3. Deletes the message at the end of `processMessage`.
+4. Logs the error if `processMessage` throws. The message stays on the queue, so the next run reads it again.
+
+## Prerequisites
+
+Complete the [Queues Quickstart](/docs/guides/queues/quickstart), which creates the queue this function reads.
+
+## Consuming messages in an Edge Function
+
+To consume messages, use this [Supabase Edge Function](/docs/guides/functions), replacing `your_queue_name` with your queue's name:
+
+```tsx
+import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const supabaseUrl = 'supabaseURL'
+const supabaseKey = 'supabaseKey'
+
+const supabase = createClient(supabaseUrl, supabaseKey)
+const queueName = 'your_queue_name'
+
+// Type definition for queue messages
+interface QueueMessage {
+  msg_id: bigint
+  read_ct: number
+  vt: string
+  enqueued_at: string
+  message: any
+}
+
+async function processMessage(message: QueueMessage) {
+  //
+  // Do whatever logic you need to with the message content
+  //
+  // Delete the message from the queue
+  const { error: deleteError } = await supabase.schema('pgmq_public').rpc('delete', {
+    queue_name: queueName,
+    msg_id: message.msg_id,
+  })
+
+  if (deleteError) {
+    console.error(`Failed to delete message ${message.msg_id}:`, deleteError)
+  } else {
+    console.log(`Message ${message.msg_id} deleted from queue`)
+  }
+}
+
+Deno.serve(async (req) => {
+  const { data: messages, error } = await supabase.schema('pgmq_public').rpc('read', {
+    queue_name: queueName,
+    sleep_seconds: 0, // Don't wait if queue is empty
+    n: 5, // Read 5 messages off the queue
+  })
+
+  if (error) {
+    console.error(`Error reading from ${queueName} queue:`, error)
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
+  if (!messages || messages.length === 0) {
+    console.log('No messages in workflow_messages queue')
+    return new Response(JSON.stringify({ message: 'No messages in queue' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
+  console.log(`Found ${messages.length} messages to process`)
+
+  // Process each message that was read off the queue
+  for (const message of messages) {
+    try {
+      await processMessage(message as QueueMessage)
+    } catch (error) {
+      console.error(`Error processing message ${message.msg_id}:`, error)
+    }
+  }
+
+  // Return immediately while background processing continues
+  return new Response(
+    JSON.stringify({
+      message: `Processing ${messages.length} messages in background`,
+      count: messages.length,
+    }),
+    {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }
+  )
+})
+```
+
+## Next steps
+
+To run this Edge Function, use one of these:
+
+- [Supabase Cron](/docs/guides/cron): run the Edge Function on a schedule, every N minutes or seconds.
+- [`supabase.functions.invoke`](/docs/guides/functions/quickstart-dashboard#usage): run the Edge Function on demand.

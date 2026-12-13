@@ -1,0 +1,27 @@
+Nitro Base Studio
+=================
+
+This product is a modified distribution of Supabase Studio
+(https://github.com/supabase/supabase, directory apps/studio),
+Copyright Supabase Inc., licensed under the Apache License, Version 2.0.
+A copy of that license is in the LICENSE file at the root of this repository.
+
+Modifications made for Nitro Base
+---------------------------------
+Branding only:
+  * application name and browser/page titles (see apps/studio/lib/nitrobase-brand.ts)
+  * logo, favicon and social-preview images
+  * web app manifest name and description
+  * a "Built on Supabase Studio" attribution link in the user menu
+
+No changes were made to application logic, the data layer, or the API contract.
+
+Trademarks
+----------
+Supabase and the Supabase logo are trademarks of Supabase Inc. Nitro Base is an
+independent project: it is not affiliated with, endorsed by, or sponsored by
+Supabase. The Supabase name and logo are not used as the branding of this
+product. "Built on Supabase Studio" is a factual statement of origin.
+
+Modified files carry a one-line notice at the top:
+  // Modified for Nitro Base (rebranding only). See /NOTICE.

@@ -1,0 +1,9 @@
+# Overlay on top of docker/docker-compose.yml.
+# Only the Studio service changes: it runs the Nitro Base image instead of the
+# upstream one. Everything else in the stack stays upstream Supabase.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml up -d
+services:
+  studio:
+    container_name: nitrobase-studio
+    image: ${NITROBASE_STUDIO_IMAGE:-ghcr.io/CHANGE_ME/nitrobase-studio:latest}

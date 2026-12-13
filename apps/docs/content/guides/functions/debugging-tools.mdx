@@ -1,0 +1,53 @@
+---
+id: 'functions-debugging-tools'
+title: 'Debug Edge Functions locally'
+description: 'Debug Edge Functions locally with Chrome DevTools: serve in inspect mode, attach DevTools, send a request, then set breakpoints to inspect your function.'
+subtitle: 'Debug your Edge Functions locally using Chrome DevTools for breakpoint debugging and code inspection.'
+tocVideo: 'sOrtcoKg5zQ'
+---
+
+Pause a locally running Edge Function at a breakpoint, then step through its code and inspect its values.
+
+## Prerequisites
+
+To debug through the v8 inspector protocol, you need:
+
+- Supabase CLI [v1.171.0](https://github.com/supabase/cli/releases/tag/v1.171.0) or later.
+- [Chrome DevTools](https://developer.chrome.com/docs/devtools/) or another Chromium-based browser.
+
+## Inspect with Chrome Developer Tools
+
+To debug a function, serve it in inspect mode, connect DevTools, then send a request. This takes two phases.
+
+### 1. Serve your function and connect DevTools
+
+To attach Chrome DevTools to your local functions:
+
+1.  Start the functions server in inspect mode. The `brk` mode pauses execution at the first line, before any code runs:
+    ```bash
+    supabase functions serve --inspect-mode brk
+    ```
+2.  In your Chrome browser, go to `chrome://inspect`.
+3.  Click **Configure...** next to the **Discover network targets** checkbox.
+4.  In the Target discovery settings dialog, enter `127.0.0.1:8083` and click **Done**.
+5.  Click **Open dedicated DevTools for Node**. This window now listens for incoming requests to `edge-runtime`.
+
+DevTools is now ready to pause on requests to your functions.
+
+### 2. Send a request and debug it
+
+To pause on a request and inspect your function's execution:
+
+1.  Send a request to your local function, for example with curl or Postman. DevTools pauses at the first line.
+2.  In the **Sources** tab, go to `file://` > `home/deno/functions/<your-function-name>/index.ts`.
+3.  Set breakpoints and inspect your function's execution.
+
+![Chrome DevTools paused on a breakpoint in an Edge Function's index.ts. The Sources file tree is on the left, the code with an inspected array of results is in the middle, and the Scope panel is on the right.](/docs/img/guides/functions/debug-chrome-devtools.png)
+
+## Next steps
+
+To keep building and testing your functions locally, see these pages:
+
+- [Development environment](/docs/guides/functions/development-environment): set up your editor and project structure for Edge Functions.
+- [Testing your Edge Functions](/docs/guides/functions/unit-test): write unit tests with Deno Test.
+- [Edge Functions logging](/docs/guides/functions/logging): read the logs for your functions.

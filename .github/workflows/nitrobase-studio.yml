@@ -1,0 +1,229 @@
+name: Nitro Base Studio
+
+# Builds the Nitro Base Studio image and publishes it to GHCR.
+# Any tag that looks like v* also produces a tagged image you can pin in production.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/nitrobase-studio
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=ref,event=tag
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/studio/Dockerfile
+          target: production
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Summary
+        run: |
+          echo "### Nitro Base Studio image" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "${{ steps.meta.outputs.tags }}" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "If this is the first push, make the package public:" >> $GITHUB_STEP_SUMMARY
+          echo "Repo -> Packages -> nitrobase-studio -> Package settings -> Change visibility -> Public." >> $GITHUB_STEP_SUMMARY
+
+  # Boots the whole stack on the runner and screenshots the real rebranded UI.
+  # Runs after the image publish and never blocks it.
+  screenshots:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: false
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image locally
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/studio/Dockerfile
+          target: production
+          load: true
+          tags: nitrobase-studio:ci
+          cache-from: type=gha
+
+      # One place that owns the stack's env. Everything later reads it from
+      # $GITHUB_ENV, so the credentials the browser uses are the same ones Kong
+      # was started with.
+      - name: Prepare the stack env
+        working-directory: docker
+        run: |
+          set -e
+          cp .env.example .env
+          sh utils/generate-keys.sh --update-env > /dev/null
+          PG_PW=$(openssl rand -hex 16)
+          DASH_PW=$(openssl rand -hex 12)
+          sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$PG_PW|" .env
+          sed -i "s|^DASHBOARD_PASSWORD=.*|DASHBOARD_PASSWORD=$DASH_PW|" .env
+          sed -i "s|^SITE_URL=.*|SITE_URL=http://localhost:8000|" .env
+          grep -E '^(POSTGRES_PASSWORD|DASHBOARD_USERNAME|SITE_URL)=' .env | sed 's/=.*/=<set>/'
+          {
+            echo "NITROBASE_STUDIO_IMAGE=nitrobase-studio:ci"
+            echo "DASHBOARD_USERNAME=$(grep -m1 '^DASHBOARD_USERNAME=' .env | cut -d= -f2-)"
+            echo "DASHBOARD_PASSWORD=$DASH_PW"
+            echo "ANON_KEY=$(grep -m1 '^ANON_KEY=' .env | cut -d= -f2-)"
+            echo "SERVICE_ROLE_KEY=$(grep -m1 '^SERVICE_ROLE_KEY=' .env | cut -d= -f2-)"
+          } >> "$GITHUB_ENV"
+
+      - name: Start the stack
+        working-directory: docker
+        run: |
+          set -e
+          docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml up -d
+          gw=""
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/auth/v1/health || true)
+            if [ "$code" = "200" ]; then gw=1; echo "gateway up after $((i*10))s"; break; fi
+            sleep 10
+          done
+          if [ -z "$gw" ]; then echo "::error::gateway never became healthy"; docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml ps; docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml logs --tail=80 kong; exit 1; fi
+          st=""
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -u "$DASHBOARD_USERNAME:$DASHBOARD_PASSWORD" http://localhost:8000/ || true)
+            if [ "$code" = "200" ]; then st=1; echo "studio up after $((i*10))s"; break; fi
+            sleep 10
+          done
+          if [ -z "$st" ]; then echo "::error::studio never answered 200 behind kong (last code $code)"; docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml logs --tail=120 studio; exit 1; fi
+          docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml ps
+
+      - name: Seed a demo table
+        working-directory: docker
+        run: |
+          for i in $(seq 1 30); do
+            if docker compose -f docker-compose.yml exec -T db pg_isready -U postgres >/dev/null 2>&1; then break; fi
+            sleep 5
+          done
+          docker compose -f docker-compose.yml exec -T db psql -U postgres -d postgres <<'SQL'
+          create table if not exists public.customers (
+            id bigint generated by default as identity primary key,
+            name text not null,
+            phone text,
+            city text,
+            balance numeric(12,2) default 0,
+            created_at timestamptz default now()
+          );
+          truncate public.customers;
+          insert into public.customers (name, phone, city, balance) values
+            ('أحمد سمير', '01001234567', 'القاهرة', 1250.00),
+            ('منة الله حسن', '01109876543', 'الجيزة', 480.50),
+            ('Kareem Adel', '01223334444', 'الإسكندرية', 0),
+            ('سارة إبراهيم', '01055556666', 'المنصورة', 7320.75),
+            ('Mostafa Nabil', '01566778899', 'طنطا', 210.00);
+          select count(*) as customers from public.customers;
+          SQL
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright
+        run: |
+          npm init -y >/dev/null 2>&1 || true
+          npm i --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Capture screenshots
+        env:
+          BASE_URL: http://localhost:8000
+        run: node .github/nitrobase-screenshots.mjs
+
+      - name: List what was captured
+        if: always()
+        run: ls -l screenshots/ && cat screenshots/capture-report.json || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nitrobase-screenshots
+          path: screenshots/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish screenshots to a branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -d screenshots ] || [ -z "$(ls -A screenshots)" ]; then
+            echo "no screenshots captured"; exit 0
+          fi
+          cd "$RUNNER_TEMP"
+          rm -rf shots && mkdir shots && cd shots
+          git init -q
+          git config user.name "Nitro Base CI"
+          git config user.email "ci@nitrobase.local"
+          cp -r "$GITHUB_WORKSPACE/screenshots" .
+          echo "Nitro Base Studio screenshots, from $GITHUB_SHA at $(date -u +%FT%TZ)" > README.md
+          git add -A
+          git commit -qm "screenshots: $GITHUB_SHA"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/nitrobase-screenshots
+          echo "published to branch nitrobase-screenshots"
+
+      - name: Stop the stack
+        if: always()
+        working-directory: docker
+        run: docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml down -v || true
