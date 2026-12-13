@@ -89,8 +89,14 @@ async function visit(name, path, settleMs) {
     const code = res ? res.status() : 0
     if (code >= 400) {
       log('HTTP', code, 'for', url)
-      // Keep the evidence: an error page is still worth looking at.
-      await shot(`${name}-http${code}`, path)
+      // Keep the evidence - an error page is worth looking at - but it never
+      // counts as a captured screen, so it is not recorded as ok.
+      try {
+        await page.waitForTimeout(1500)
+        await page.screenshot({ path: `${OUT}/${name}-http${code}.png` })
+      } catch {
+        // a broken page can also refuse to screenshot; the HTTP code is the record
+      }
       results.push({ name, requested: url, status: code, ok: false, error: `HTTP ${code}` })
       return false
     }
@@ -120,10 +126,12 @@ try {
   await visit('04-auth-users', '/project/default/auth/users', 9000)
   // 5. Storage.
   await visit('05-storage', '/project/default/storage/files', 9000)
-  // 6. JWT keys - this self-hosted stack runs in legacy JWT mode, so this page
-  //    carries the real keys. The newer Publishable/Secret keys page is empty
-  //    here by design and reads like a misconfiguration, so it is not captured.
-  await visit('06-jwt-keys', '/project/default/settings/jwt-keys', 9000)
+  // 6. API keys (Legacy) - this stack runs in legacy JWT mode, so this page
+  //    carries the real anon and service_role keys. The newer Publishable/Secret
+  //    keys page is empty here by design and its copy reads like a
+  //    misconfiguration, so that one is not captured. The route is
+  //    /settings/api-keys/legacy; /settings/jwt-keys does not exist (404).
+  await visit('06-api-keys', '/project/default/settings/api-keys/legacy', 9000)
   // 7. Database tables overview.
   await visit('07-database', '/project/default/database/tables', 9000)
 } catch (e) {
