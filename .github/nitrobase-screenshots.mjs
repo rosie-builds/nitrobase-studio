@@ -69,8 +69,11 @@ async function shot(name, url) {
     await page.waitForTimeout(1500)
     await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false })
     const status = page.url()
-    log('captured', name, '|', url, '->', status)
-    results.push({ name, requested: url, landed: status, ok: true })
+    // The document title carries the product name, which is the cheapest proof
+    // the rebrand is live in the running app.
+    const title = await page.title()
+    log('captured', name, '|', url, '->', status, '|', title)
+    results.push({ name, requested: url, landed: status, title, ok: true })
     return true
   } catch (e) {
     log('failed to capture', name, e.message)
@@ -117,8 +120,10 @@ try {
   await visit('04-auth-users', '/project/default/auth/users', 9000)
   // 5. Storage.
   await visit('05-storage', '/project/default/storage/files', 9000)
-  // 6. API settings - shows the project ref/URL, a second core screen.
-  await visit('06-api-settings', '/project/default/settings/api-keys', 9000)
+  // 6. JWT keys - this self-hosted stack runs in legacy JWT mode, so this page
+  //    carries the real keys. The newer Publishable/Secret keys page is empty
+  //    here by design and reads like a misconfiguration, so it is not captured.
+  await visit('06-jwt-keys', '/project/default/settings/jwt-keys', 9000)
   // 7. Database tables overview.
   await visit('07-database', '/project/default/database/tables', 9000)
 } catch (e) {
