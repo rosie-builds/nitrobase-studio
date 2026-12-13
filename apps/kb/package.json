@@ -22,7 +22,7 @@
     "@astrojs/react": "^6.0.4",
     "@astrojs/sitemap": "^3.7.4",
     "@octokit/auth-app": "^7.0.0",
-    "@octokit/core": "^7.0.6",
+    "@octokit/core": "^7.0.8",
     "@octokit/plugin-retry": "^8.1.0",
     "@sentry/node": "catalog:",
     "@supabase/supabase-js": "catalog:",
