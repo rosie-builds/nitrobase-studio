@@ -3,8 +3,9 @@
 // Everything here runs against a real local self-hosted Supabase stack.
 //
 // Two facts about self-hosted Studio that shape this script:
-//  1. Studio sits behind Kong's basic-auth plugin, so the browser must carry the
-//     dashboard credentials or every page is a 401.
+//  1. Studio sits behind the gateway's basic-auth filter (Envoy in this Supabase
+//     version, Kong in older ones), so the browser must carry the dashboard
+//     credentials or every page is a 401.
 //  2. Self-hosted Studio has no sign-in form: /sign-in immediately redirects to
 //     /project/default (see apps/studio/routes/_auth/sign-in.tsx, the IS_PLATFORM
 //     branch). So the "logged in" state is the dashboard credentials plus a real
@@ -85,6 +86,8 @@ async function visit(name, path, settleMs) {
     const code = res ? res.status() : 0
     if (code >= 400) {
       log('HTTP', code, 'for', url)
+      // Keep the evidence: an error page is still worth looking at.
+      await shot(`${name}-http${code}`, path)
       results.push({ name, requested: url, status: code, ok: false, error: `HTTP ${code}` })
       return false
     }

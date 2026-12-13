@@ -107,8 +107,8 @@ jobs:
           cache-from: type=gha
 
       # One place that owns the stack's env. Everything later reads it from
-      # $GITHUB_ENV, so the credentials the browser uses are the same ones Kong
-      # was started with.
+      # $GITHUB_ENV, so the credentials the browser uses are the same ones the
+      # gateway was started with.
       - name: Prepare the stack env
         working-directory: docker
         run: |
@@ -133,22 +133,33 @@ jobs:
         working-directory: docker
         run: |
           set -e
-          docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml up -d
-          gw=""
-          for i in $(seq 1 90); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/auth/v1/health || true)
-            if [ "$code" = "200" ]; then gw=1; echo "gateway up after $((i*10))s"; break; fi
-            sleep 10
-          done
-          if [ -z "$gw" ]; then echo "::error::gateway never became healthy"; docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml ps; docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml logs --tail=80 kong; exit 1; fi
-          st=""
+          dc() { docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml "$@"; }
+          probe() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$@" || true; }
+          dc up -d
+          # This Supabase version fronts the stack with Envoy (service api-gw), not
+          # Kong. Envoy's routes leave /auth/v1/ and /rest/v1/ open for API clients
+          # and put the dashboard basic-auth in front of Studio's own paths, so the
+          # readiness signal is Studio's root answering with the dashboard
+          # credentials. A bare API health URL without credentials is not the test.
+          ok=""
           for i in $(seq 1 60); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -u "$DASHBOARD_USERNAME:$DASHBOARD_PASSWORD" http://localhost:8000/ || true)
-            if [ "$code" = "200" ]; then st=1; echo "studio up after $((i*10))s"; break; fi
+            health=$(probe http://localhost:8000/auth/v1/health)
+            root=$(probe -u "$DASHBOARD_USERNAME:$DASHBOARD_PASSWORD" http://localhost:8000/)
+            echo "t=$((i*10))s  /auth/v1/health=$health  / with creds=$root"
+            case "$root" in
+              2??|3??) ok=1; echo "studio answered $root through the gateway"; break ;;
+            esac
             sleep 10
           done
-          if [ -z "$st" ]; then echo "::error::studio never answered 200 behind kong (last code $code)"; docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml logs --tail=120 studio; exit 1; fi
-          docker compose -f docker-compose.yml -f docker-compose.nitrobase.yml ps
+          if [ -z "$ok" ]; then
+            echo "::error::studio never answered behind the gateway"
+            dc ps
+            dc logs --tail=120 api-gw
+            dc logs --tail=80 studio
+            dc logs --tail=40 auth
+            exit 1
+          fi
+          dc ps
 
       - name: Seed a demo table
         working-directory: docker
