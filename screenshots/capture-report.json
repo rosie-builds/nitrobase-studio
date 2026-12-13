@@ -1,0 +1,51 @@
+[
+  {
+    "name": "01-project-home",
+    "requested": "/project/default",
+    "landed": "http://localhost:8000/project/default",
+    "title": "Default Project | Default Organization | Nitro Base",
+    "ok": true
+  },
+  {
+    "name": "02-table-editor",
+    "requested": "/project/default/editor",
+    "landed": "http://localhost:8000/project/default/editor",
+    "title": "Table Editor | Default Project | Default Organization | Nitro Base",
+    "ok": true
+  },
+  {
+    "name": "03-sql-editor",
+    "requested": "/project/default/sql",
+    "landed": "http://localhost:8000/project/default/sql/new",
+    "title": "SQL Editor | Default Project | Default Organization | Nitro Base",
+    "ok": true
+  },
+  {
+    "name": "04-auth-users",
+    "requested": "/project/default/auth/users",
+    "landed": "http://localhost:8000/project/default/auth/users",
+    "title": "Users | Authentication | Default Project | Default Organization | Nitro Base",
+    "ok": true
+  },
+  {
+    "name": "05-storage",
+    "requested": "/project/default/storage/files",
+    "landed": "http://localhost:8000/project/default/storage/files",
+    "title": "Files | Storage | Default Project | Default Organization | Nitro Base",
+    "ok": true
+  },
+  {
+    "name": "06-api-keys",
+    "requested": "/project/default/settings/api-keys/legacy",
+    "landed": "http://localhost:8000/project/default/settings/api-keys/legacy",
+    "title": "API Keys (Legacy) | Settings | Default Project | Default Organization | Nitro Base",
+    "ok": true
+  },
+  {
+    "name": "07-database",
+    "requested": "/project/default/database/tables",
+    "landed": "http://localhost:8000/project/default/database/tables",
+    "title": "Tables | Database | Default Project | Default Organization | Nitro Base",
+    "ok": true
+  }
+]
