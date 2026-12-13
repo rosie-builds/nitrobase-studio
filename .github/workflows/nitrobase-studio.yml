@@ -191,9 +191,15 @@ jobs:
         with:
           node-version: '22'
 
+      # Install into .github/ on purpose: this repo root is the supabase monorepo,
+      # whose package.json uses pnpm's "catalog:" protocol that npm cannot parse,
+      # so an install at the root dies with EUNSUPPORTEDPROTOCOL. Node resolves
+      # "playwright" from the script's own directory first, so .github/node_modules
+      # is exactly where the capture script needs it.
       - name: Install Playwright
+        working-directory: .github
         run: |
-          npm init -y >/dev/null 2>&1 || true
+          npm init -y >/dev/null
           npm i --no-audit --no-fund playwright@1.49.1
           npx playwright install --with-deps chromium
 
