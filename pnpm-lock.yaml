@@ -221,8 +221,8 @@ catalogs:
       specifier: 2.117.3
       version: 2.117.3
     '@supabase/realtime-js':
-      specifier: 2.117.3
-      version: 2.117.3
+      specifier: 2.120.0
+      version: 2.120.0
     '@supabase/ssr':
       specifier: 0.12.7
       version: 0.12.7
@@ -1308,7 +1308,7 @@ importers:
         version: link:../../packages/pg-meta
       '@supabase/realtime-js':
         specifier: 'catalog:'
-        version: 2.117.3
+        version: 2.120.0
       '@supabase/shared-types':
         specifier: 0.1.102
         version: 0.1.102
@@ -9564,6 +9564,10 @@ packages:
     resolution: {integrity: sha512-4W4ISbreRygNXbhwqxeqyuRul8RPx+SF+Hp2IT8wctebQEHSVCULfKatiRiEhmasfoXvYm2AHV4XFsOxhoousA==}
     engines: {node: '>=22.0.0'}
 
+  '@supabase/realtime-js@2.120.0':
+    resolution: {integrity: sha512-7cR0pLGlc4hVNROTNeF0WidA+s/UgHKDqADY0fYdCif2rhQxkPmLYIwFnStkI+l9F4tbK+8LX0lsI671a/97Mw==}
+    engines: {node: '>=22.0.0'}
+
   '@supabase/shared-types@0.1.102':
     resolution: {integrity: sha512-dsqtZbCAQSX/O2iZ7Fmbcku+aQUMbEmbEVa7lubmM+v/OxEE/TLb2t8kiJYL5MRLqWLZOIFzgAKQJHq4fvp2eg==}
 
@@ -13644,6 +13648,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
@@ -26438,6 +26443,11 @@ snapshots:
       tslib: 2.8.1
 
   '@supabase/realtime-js@2.117.3':
+    dependencies:
+      '@supabase/phoenix': 0.4.5
+      tslib: 2.8.1
+
+  '@supabase/realtime-js@2.120.0':
     dependencies:
       '@supabase/phoenix': 0.4.5
       tslib: 2.8.1
