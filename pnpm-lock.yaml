@@ -2059,8 +2059,8 @@ importers:
         specifier: ^0.7.1
         version: 0.7.1
       classnames:
-        specifier: ^2.3.1
-        version: 2.3.2
+        specifier: ^2.5.1
+        version: 2.5.1
       cobe:
         specifier: ^0.6.5
         version: 0.6.5
@@ -2237,8 +2237,8 @@ importers:
         specifier: ^3.1.12
         version: 3.1.12
       '@types/classnames':
-        specifier: ^2.3.1
-        version: 2.3.1
+        specifier: ^2.3.4
+        version: 2.3.4
       '@types/common-tags':
         specifier: ^1.8.4
         version: 1.8.4
@@ -3050,7 +3050,7 @@ importers:
         version: 19.2.6
       react-accessible-treeview:
         specifier: ^2.11.2
-        version: 2.11.2(classnames@2.3.2)(prop-types@15.8.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        version: 2.11.2(classnames@2.5.1)(prop-types@15.8.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       react-copy-to-clipboard:
         specifier: ^5.1.0
         version: 5.1.0(react@19.2.6)
@@ -10100,8 +10100,8 @@ packages:
   '@types/chai@5.2.2':
     resolution: {integrity: sha512-8kB30R7Hwqf40JPiKhVzodJs2Qc1ZJ5zuT3uzw5Hq/dhNCl3G3l83jfpdI1e20BP348+fV7VIL/+FxaXkqBmWg==}
 
-  '@types/classnames@2.3.1':
-    resolution: {integrity: sha512-zeOWb0JGBoVmlQoznvqXbE0tEC/HONsnoUNH19Hc96NFsTAwTXbTqb8FMYkru1F/iqp7a18Ws3nWJvtA1sHD1A==}
+  '@types/classnames@2.3.4':
+    resolution: {integrity: sha512-dwmfrMMQb9ujX1uYGvB5ERDlOzBNywnZAZBtOe107/hORWP05ESgU4QyaanZMWYYfd2BzrG78y13/Bju8IQcMQ==}
     deprecated: This is a stub types definition. classnames provides its own type definitions, so you do not need this installed.
 
   '@types/codemirror@0.0.90':
@@ -11689,8 +11689,8 @@ packages:
   classcat@5.0.4:
     resolution: {integrity: sha512-sbpkOw6z413p+HDGcBENe498WM9woqWHiJxCq7nvmxe9WmrUmqfAcxpIwAiMtM5Q3AhYkzXcNQHqsWq0mND51g==}
 
-  classnames@2.3.2:
-    resolution: {integrity: sha512-CSbhY4cFEJRe6/GQzIk5qXZ4Jeg5pcsP7b5peFSDpffpe1cqjASH/n9UTjBwOp6XpMSTwQ8Za2K5V02ueA7Tmw==}
+  classnames@2.5.1:
+    resolution: {integrity: sha512-saHYOzhIQs6wy2sVxTM6bUDsQO4F50V9RQ22qBpEdCW+I+/Wmke2HOl6lS6dTpdxVhb88/I6+Hs+438c3lfUow==}
 
   clean-set@1.1.2:
     resolution: {integrity: sha512-cA8uCj0qSoG9e0kevyOWXwPaELRPVg5Pxp6WskLMwerx257Zfnh8Nl0JBH59d7wQzij2CK7qEfJQK3RjuKKIug==}
@@ -27095,9 +27095,9 @@ snapshots:
     dependencies:
       '@types/deep-eql': 4.0.2
 
-  '@types/classnames@2.3.1':
+  '@types/classnames@2.3.4':
     dependencies:
-      classnames: 2.3.2
+      classnames: 2.5.1
 
   '@types/codemirror@0.0.90':
     dependencies:
@@ -29072,7 +29072,7 @@ snapshots:
 
   classcat@5.0.4: {}
 
-  classnames@2.3.2: {}
+  classnames@2.5.1: {}
 
   clean-set@1.1.2: {}
 
@@ -35425,9 +35425,9 @@ snapshots:
       defu: 6.1.7
       destr: 2.0.5
 
-  react-accessible-treeview@2.11.2(classnames@2.3.2)(prop-types@15.8.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
+  react-accessible-treeview@2.11.2(classnames@2.5.1)(prop-types@15.8.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
     dependencies:
-      classnames: 2.3.2
+      classnames: 2.5.1
       prop-types: 15.8.1
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
