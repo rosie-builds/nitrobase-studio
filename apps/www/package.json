@@ -31,7 +31,7 @@
     "@next/bundle-analyzer": "16.3.6",
     "@next/mdx": "16.3.6",
     "@octokit/auth-app": "^7.0.0",
-    "@octokit/core": "^6.0.0",
+    "@octokit/core": "^7.0.8",
     "@octokit/graphql": "^8.0.0",
     "@octokit/plugin-paginate-graphql": "^4.0.0",
     "@octokit/rest": "^21.0.0",
